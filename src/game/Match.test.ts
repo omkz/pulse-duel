@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { MATCH } from '../config'
+import type { Point } from '../tracking/Camera'
 import type { Keypoints, Player } from '../tracking/PlayerTracker'
 import { Match, type MatchMode } from './Match'
 
 const viewport = { width: 1000, height: 600 }
 
-function player(id: 0 | 1, visible = true): Player {
+function player(id: 0 | 1, visible = true, wrist: Point | null = null): Player {
     const keypoints: Keypoints = {
         leftShoulder: null,
         rightShoulder: null,
-        leftWrist: null,
+        leftWrist: wrist,
         rightWrist: null,
     }
     return { id, keypoints, visible }
@@ -67,6 +68,43 @@ describe('Match', () => {
         expect(match.countdownRemaining).toBe(0)
         expect(match.state).toBe('Playing')
         expect(match.cpuHand).not.toBeNull()
+    })
+
+    it('emits countdown values three, two, and one', () => {
+        const match = new Match()
+        match.start('Solo')
+        const players = [player(0)]
+        match.update(0, players, viewport)
+        const countdowns = match.events.flatMap((event) => event.type === 'countdown' ? [event.value] : [])
+
+        for (let frame = 0; frame < 30; frame++) {
+            match.update(0.1, players, viewport)
+            countdowns.push(...match.events.flatMap((event) => event.type === 'countdown' ? [event.value] : []))
+        }
+
+        expect(countdowns).toEqual([3, 2, 1])
+    })
+
+    it('forwards hit and miss events and emits game over once', () => {
+        const match = activeMatch()
+        const ball = match.game.ball!
+        const receiver = match.game.receiver
+        const wrists: Player[] = [player(0), player(1)]
+        wrists[receiver] = player(receiver, true, { ...ball.position })
+        match.update(0, wrists, viewport)
+        expect(match.events.some((event) => event.type === 'hit')).toBe(true)
+
+        const currentBall = match.game.ball!
+        currentBall.position = { x: viewport.width + 10, y: viewport.height / 2 }
+        currentBall.velocity = { x: 100, y: 0 }
+        match.update(0.1, [player(0), player(1)], viewport)
+        expect(match.events.some((event) => event.type === 'miss')).toBe(true)
+
+        match.timeRemaining = 0.01
+        match.update(0.1, [player(0), player(1)], viewport)
+        expect(match.events.filter((event) => event.type === 'gameOver')).toHaveLength(1)
+        match.update(0.1, [player(0), player(1)], viewport)
+        expect(match.events).toEqual([])
     })
 
     it('awards the opponent once per miss', () => {

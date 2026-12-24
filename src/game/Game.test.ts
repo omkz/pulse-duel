@@ -42,6 +42,7 @@ describe('Game', () => {
     it('deflects toward the opponent and increases speed by eight percent', () => {
         const game = new Game(() => 0.5)
         game.update(0, [], viewport)
+        expect(game.events).toContainEqual({ type: 'serve', position: center })
         const initialSpeed = speed(game)
 
         game.update(0.01, [player(0, center)], viewport)
@@ -51,6 +52,7 @@ describe('Game', () => {
         expect(game.ball?.target.x).toBeGreaterThan(viewport.width / 2)
         expect(speed(game)).toBeCloseTo(initialSpeed * 1.08)
         expect(game.ball?.travelTime).toBeCloseTo(GAMEPLAY.initialTravelTime / 1.08)
+        expect(game.events).toContainEqual({ type: 'hit', player: 0, position: center, hits: 1 })
     })
 
     it('does not allow the same player to hit twice in succession', () => {
@@ -115,6 +117,7 @@ describe('Game', () => {
 
         expect(game.ball).toBeNull()
         expect(game.hits).toBe(0)
+        expect(game.events.some((event) => event.type === 'miss' && event.player === 1)).toBe(true)
     })
 
     it('moves consistently across equivalent frame-time steps', () => {

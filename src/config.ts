@@ -16,7 +16,7 @@ export const TRACKING = {
 } as const
 
 export const MARKERS = {
-    playerColors: [0x00e5ff, 0xff3b4f],
+    playerColors: [0x00e5ff, 0xff2d55],
     wristRadius: 0.025,
     shoulderRadius: 0.015,
     lostOpacity: 0.35,
@@ -47,4 +47,20 @@ export const CPU = {
     maxSpeed: 1.6,
     aimError: 0.06,
     home: { x: 0.75, y: 0.5 },
+} as const
+
+export const VFX = {
+    playerColors: [0x00e5ff, 0xff2d55],
+    trailPoints: 18,
+    particleCount: 72,
+    burstParticleCount: 24,
+    shockwaveCount: 6,
+    maxRallyIntensity: 12,
+    maxPixelRatio: 1.5,
+} as const
+
+export const AUDIO = {
+    assetsPath: '/audio/',
+    masterVolume: 0.32,
+    mutedStorageKey: 'pulse-duel-muted',
 } as const

@@ -9,25 +9,51 @@
 <video id="camera" autoplay muted playsinline></video>
 <canvas id="game"></canvas>
 <div id="debug"></div>
-<header id="hud" hidden>
-  <span id="score-p1">P1  0</span>
-  <span id="match-time">01:00</span>
-  <span id="score-p2">P2  0</span>
+<header id="hud" hidden aria-live="polite">
+  <div class="score-block score-p1">
+    <span id="label-p1" class="score-label">PLAYER 01</span>
+    <strong id="score-p1" class="score-value">00</strong>
+  </div>
+  <div class="time-block">
+    <span class="score-label">TIME</span>
+    <strong id="match-time">01:00</strong>
+  </div>
+  <div class="score-block score-p2">
+    <span id="label-p2" class="score-label">PLAYER 02</span>
+    <strong id="score-p2" class="score-value">00</strong>
+  </div>
+  <div id="rally-panel" hidden>
+    <span class="score-label">RALLY</span>
+    <strong id="rally-count">00</strong>
+  </div>
 </header>
+<button id="mute-toggle" class="mute-toggle" type="button" aria-pressed="false" aria-label="Mute audio">AUDIO ON</button>
 <main id="screen" role="dialog" aria-live="polite">
   <section id="screen-card">
+    <div class="brand-lockup" aria-hidden="true"><span class="brand-sigil">P</span><span>PULSE <b>DUEL</b></span></div>
+    <p class="eyebrow">MOTION-TRACKED ARENA</p>
     <h1 id="screen-title">Pulse Duel</h1>
     <p id="screen-message"></p>
+    <div id="countdown-number" hidden aria-hidden="true"></div>
     <div id="mode-actions">
-      <button id="solo" type="button">Solo</button>
-      <button id="versus" type="button">Local Versus</button>
+      <button id="solo" class="mode-card" type="button">
+        <span class="mode-number">01</span><strong>SOLO</strong><small>Challenge the adaptive CPU</small>
+      </button>
+      <button id="versus" class="mode-card mode-card-red" type="button">
+        <span class="mode-number">02</span><strong>LOCAL VERSUS</strong><small>Two players. One arena.</small>
+      </button>
+    </div>
+    <div id="pause-actions" hidden>
+      <button id="pause-menu" class="secondary-button" type="button">Return to Main Menu</button>
     </div>
     <div id="gameover-actions" hidden>
-      <button id="rematch" type="button">Rematch</button>
-      <button id="main-menu" type="button">Main Menu</button>
+      <button id="rematch" type="button">REMATCH</button>
+      <button id="main-menu" class="secondary-button" type="button">MAIN MENU</button>
     </div>
+    <p class="screen-footnote">KEEP YOUR HANDS IN FRAME <span>•</span> RETURN THE PULSE</p>
   </section>
 </main>
+<div id="impact-feedback" aria-hidden="true"></div>
 <div id="status" role="alert" hidden></div>
 <script type="module" src="/src/main.ts"></script>
 </body>

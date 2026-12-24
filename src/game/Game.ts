@@ -3,7 +3,7 @@ import type { Size, Point } from '../tracking/Camera'
 import type { Player } from '../tracking/PlayerTracker'
 import { sweptCircleHit } from './Physics'
 
-type PlayerId = 0 | 1
+export type PlayerId = 0 | 1
 type WristName = 'leftWrist' | 'rightWrist'
 
 export interface BallState {
@@ -15,6 +15,11 @@ export interface BallState {
     elapsed: number
 }
 
+export type GameEvent =
+    | { type: 'serve'; position: Point }
+    | { type: 'hit'; player: PlayerId; position: Point; hits: number }
+    | { type: 'miss'; player: PlayerId; position: Point }
+
 interface WristPosition {
     playerId: PlayerId
     name: WristName
@@ -25,6 +30,7 @@ export class Game {
     ball: BallState | null = null
     receiver: PlayerId = 0
     hits = 0
+    events: GameEvent[] = []
 
     private readonly random: () => number
     private previousWrists = new Map<string, Point>()
@@ -38,6 +44,7 @@ export class Game {
     }
 
     update(deltaTime: number, players: (Player | null)[], viewport: Size): boolean {
+        this.events = []
         this.missedThisUpdate = false
         if (!(viewport.width > 0 && viewport.height > 0)) return false
 
@@ -73,7 +80,9 @@ export class Game {
                 x: ball.position.x + displacement.x * hit,
                 y: ball.position.y + displacement.y * hit,
             }
+            const player = this.receiver
             this.deflect(viewport)
+            this.events.push({ type: 'hit', player, position: { ...ball.position }, hits: this.hits })
             this.advance(remaining * (1 - hit), viewport)
         } else {
             this.advance(remaining, viewport)
@@ -86,6 +95,7 @@ export class Game {
     resetRally(): void {
         this.ball = null
         this.hits = 0
+        this.events = []
         this.baseSpeed = 0
         this.delayRemaining = null
         this.previousWrists.clear()
@@ -149,6 +159,7 @@ export class Game {
             travelTime: GAMEPLAY.initialTravelTime,
             elapsed: 0,
         }
+        this.events.push({ type: 'serve', position: { ...center } })
     }
 
     private deflect(viewport: Size): void {
@@ -216,6 +227,8 @@ export class Game {
     }
 
     private miss(): void {
+        const ball = this.ball
+        if (ball) this.events.push({ type: 'miss', player: this.receiver, position: { ...ball.position } })
         this.nextServeReceiver = this.receiver === 0 ? 1 : 0
         this.ball = null
         this.hits = 0

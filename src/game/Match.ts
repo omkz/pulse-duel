@@ -2,11 +2,12 @@ import { GAMEPLAY, MATCH } from '../config'
 import type { Size } from '../tracking/Camera'
 import type { Player } from '../tracking/PlayerTracker'
 import { CpuController } from './CpuController'
-import { Game } from './Game'
+import { Game, type GameEvent } from './Game'
 
 export type MatchMode = 'Solo' | 'Local Versus'
 export type MatchState = 'Menu' | 'Calibration' | 'Countdown' | 'Playing' | 'Paused' | 'GameOver'
 export type PlayerIndex = 0 | 1
+export type MatchEvent = GameEvent | { type: 'countdown'; value: number } | { type: 'gameOver'; winner: PlayerIndex | null }
 
 export class Match {
     state: MatchState = 'Menu'
@@ -16,12 +17,17 @@ export class Match {
     countdownRemaining: number = MATCH.countdown
     game: Game = new Game()
     readonly cpu = new CpuController()
+    events: MatchEvent[] = []
 
     private trackingLossTime = 0
     private hasPlayed = false
 
     get ball() {
         return this.game.ball
+    }
+
+    get rally(): number {
+        return this.game.hits
     }
 
     get cpuHand() {
@@ -57,6 +63,7 @@ export class Match {
     }
 
     update(deltaTime: number, players: (Player | null)[], viewport: Size): void {
+        this.events = []
         const dt = Number.isFinite(deltaTime)
             ? Math.max(0, Math.min(deltaTime, GAMEPLAY.maxFrameTime))
             : 0
@@ -86,7 +93,12 @@ export class Match {
                 return
             }
             this.trackingLossTime = 0
+            const previousCountdown = Math.ceil(this.countdownRemaining)
             this.countdownRemaining = Math.max(0, this.countdownRemaining - dt)
+            const currentCountdown = Math.ceil(this.countdownRemaining)
+            if (currentCountdown > 0 && currentCountdown !== previousCountdown) {
+                this.events.push({ type: 'countdown', value: currentCountdown })
+            }
             if (this.countdownRemaining <= 1e-9) {
                 this.countdownRemaining = 0
                 this.state = 'Playing'
@@ -108,6 +120,7 @@ export class Match {
 
         if (this.mode === 'Solo') this.cpu.update(dt, this.game.ball, this.game.receiver, viewport)
         const missed = this.game.update(dt, this.playersForGame(players), viewport)
+        this.events.push(...this.game.events)
         if (missed) {
             this.scores[1 - this.game.receiver]++
             this.cpu.reset()
@@ -118,6 +131,7 @@ export class Match {
             this.state = 'GameOver'
             this.game.resetRally()
             this.cpu.reset()
+            this.events.push({ type: 'gameOver', winner: this.winner })
         }
     }
 
@@ -136,6 +150,7 @@ export class Match {
     private beginCountdown(): void {
         this.state = 'Countdown'
         this.countdownRemaining = MATCH.countdown
+        this.events.push({ type: 'countdown', value: Math.ceil(MATCH.countdown) })
         this.trackingLossTime = 0
         this.game.resetRally()
         this.cpu.reset()
