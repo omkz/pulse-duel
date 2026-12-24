@@ -29,6 +29,51 @@ describe('PlayerTracker', () => {
         expect(p2?.keypoints.leftShoulder?.x).toBe(790)
     })
 
+    it('calibrates left-to-right when the right player arrives first', () => {
+        const tracker = new PlayerTracker()
+        tracker.update([pose(800)], 0)
+        tracker.update([pose(800), pose(200)], 33)
+        const [p1, p2] = tracker.players(33)
+        expect(p1?.keypoints.leftShoulder?.x).toBe(190)
+        expect(p2?.keypoints.leftShoulder?.x).toBe(790)
+    })
+
+    it('calibrates left-to-right when the left player arrives first', () => {
+        const tracker = new PlayerTracker()
+        tracker.update([pose(200)], 0)
+        tracker.update([pose(800), pose(200)], 33)
+        const [p1, p2] = tracker.players(33)
+        expect(p1?.keypoints.leftShoulder?.x).toBe(190)
+        expect(p2?.keypoints.leftShoulder?.x).toBe(790)
+    })
+
+    it('keeps calibrated identities when players cross', () => {
+        const tracker = new PlayerTracker()
+        tracker.update([pose(400), pose(500)], 0)
+        tracker.update([pose(500), pose(600)], 33)
+        const [p1, p2] = tracker.players(33)
+        expect(p1?.keypoints.leftShoulder?.x).toBeGreaterThan(p2?.keypoints.leftShoulder?.x ?? Infinity)
+    })
+
+    it('preserves calibrated identities after temporary tracking loss', () => {
+        const tracker = new PlayerTracker()
+        tracker.update([pose(200), pose(800)], 0)
+        tracker.update([pose(800)], 100)
+        expect(tracker.players(100)[0]?.visible).toBe(false)
+        tracker.update([pose(800), pose(200)], 200)
+        const [p1, p2] = tracker.players(200)
+        expect(p1?.keypoints.leftShoulder?.x).toBe(190)
+        expect(p2?.keypoints.leftShoulder?.x).toBe(790)
+    })
+
+    it('keeps a single player in the Player 1 slot', () => {
+        const tracker = new PlayerTracker()
+        tracker.update([pose(800)], 0)
+        const [p1, p2] = tracker.players(0)
+        expect(p1?.keypoints.leftShoulder?.x).toBe(790)
+        expect(p2).toBeNull()
+    })
+
     it('keeps identities when detection order changes', () => {
         const tracker = new PlayerTracker()
         tracker.update([pose(200), pose(800)], 0)

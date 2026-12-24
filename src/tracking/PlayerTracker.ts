@@ -66,12 +66,14 @@ function smooth(previous: Keypoints, next: Keypoints): Keypoints {
 export class PlayerTracker {
     private readonly slots: (Slot | null)[] = Array.from({ length: TRACKING.maxPlayers }, () => null)
     private lastUpdate = -Infinity
+    private calibrated = false
 
     update(poses: Keypoints[], timestamp: number): void {
         this.lastUpdate = timestamp
         this.slots.forEach((slot, index) => {
             if (slot && timestamp - slot.lastSeen > TRACKING.lossGracePeriodMs) this.slots[index] = null
         })
+        if (this.slots.every((slot) => slot === null)) this.calibrated = false
 
         const candidates = poses.flatMap((keypoints): Candidate[] => {
             const center = shoulderCenter(keypoints)
@@ -117,6 +119,19 @@ export class PlayerTracker {
                 center,
                 lastSeen: timestamp,
             }
+        }
+
+        if (
+            !this.calibrated &&
+            this.slots.length === TRACKING.maxPlayers &&
+            this.slots.every((slot) => slot?.lastSeen === timestamp)
+        ) {
+            const [first, second] = this.slots
+            if (first && second && first.center.x > second.center.x) {
+                this.slots[0] = second
+                this.slots[1] = first
+            }
+            this.calibrated = true
         }
     }
 
