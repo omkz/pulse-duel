@@ -1,12 +1,37 @@
 import * as THREE from 'three'
-import { MARKERS } from '../config'
+import { GAMEPLAY, MARKERS } from '../config'
 import type { BallState } from '../game/Game'
-import type { Size } from '../tracking/Camera'
+import type { Point, Size } from '../tracking/Camera'
 import { KEYPOINT_NAMES, type Player } from '../tracking/PlayerTracker'
 
 interface PlayerMarkers {
     material: THREE.MeshBasicMaterial
     meshes: THREE.Mesh[]
+}
+
+function createGlowMaterial(color: number): THREE.ShaderMaterial {
+    return new THREE.ShaderMaterial({
+        uniforms: { color: { value: new THREE.Color(color) } },
+        vertexShader: `
+            varying vec2 vUv;
+            void main() {
+                vUv = uv;
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+        `,
+        fragmentShader: `
+            varying vec2 vUv;
+            uniform vec3 color;
+            void main() {
+                float distanceFromCenter = distance(vUv, vec2(0.5)) * 2.0;
+                float alpha = pow(max(0.0, 1.0 - distanceFromCenter), 2.5) * 0.8;
+                gl_FragColor = vec4(color, alpha);
+            }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+    })
 }
 
 export class Renderer {
@@ -20,6 +45,10 @@ export class Renderer {
     private readonly ballCore: THREE.Mesh
     private readonly ballGlowMaterial: THREE.ShaderMaterial
     private readonly ballCoreMaterial: THREE.MeshBasicMaterial
+    private readonly cpuHandGlow: THREE.Mesh
+    private readonly cpuHandCore: THREE.Mesh
+    private readonly cpuHandGlowMaterial: THREE.ShaderMaterial
+    private readonly cpuHandCoreMaterial: THREE.MeshBasicMaterial
     private readonly markers: PlayerMarkers[]
     private readonly onResize = () => this.resize()
     readonly size: Size = { width: 0, height: 0 }
@@ -30,28 +59,7 @@ export class Renderer {
         this.renderer.setClearColor(0x000000, 0)
         this.camera.position.z = 10
 
-        this.ballGlowMaterial = new THREE.ShaderMaterial({
-            uniforms: { color: { value: new THREE.Color(0x31f5ff) } },
-            vertexShader: `
-                varying vec2 vUv;
-                void main() {
-                    vUv = uv;
-                    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-                }
-            `,
-            fragmentShader: `
-                varying vec2 vUv;
-                uniform vec3 color;
-                void main() {
-                    float distanceFromCenter = distance(vUv, vec2(0.5)) * 2.0;
-                    float alpha = pow(max(0.0, 1.0 - distanceFromCenter), 2.5) * 0.8;
-                    gl_FragColor = vec4(color, alpha);
-                }
-            `,
-            transparent: true,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending,
-        })
+        this.ballGlowMaterial = createGlowMaterial(0x31f5ff)
         this.ballGlow = new THREE.Mesh(this.ballGeometry, this.ballGlowMaterial)
         this.ballGlow.visible = false
         this.ballGlow.position.z = 1
@@ -62,6 +70,18 @@ export class Renderer {
         this.ballCore.visible = false
         this.ballCore.position.z = 1.1
         this.scene.add(this.ballCore)
+
+        this.cpuHandGlowMaterial = createGlowMaterial(MARKERS.playerColors[1])
+        this.cpuHandGlow = new THREE.Mesh(this.ballGeometry, this.cpuHandGlowMaterial)
+        this.cpuHandGlow.visible = false
+        this.cpuHandGlow.position.z = 1.2
+        this.scene.add(this.cpuHandGlow)
+
+        this.cpuHandCoreMaterial = new THREE.MeshBasicMaterial({ color: 0xffd0d5, depthTest: false })
+        this.cpuHandCore = new THREE.Mesh(this.ballGeometry, this.cpuHandCoreMaterial)
+        this.cpuHandCore.visible = false
+        this.cpuHandCore.position.z = 1.3
+        this.scene.add(this.cpuHandCore)
 
         this.markers = MARKERS.playerColors.map((color) => {
             const material = new THREE.MeshBasicMaterial({ color, transparent: true })
@@ -91,7 +111,7 @@ export class Renderer {
     }
 
     /** Renders player markers and the ball; positions are viewport pixels with y pointing down. */
-    render(players: (Player | null)[], ball: BallState | null): void {
+    render(players: (Player | null)[], ball: BallState | null, cpuHand: Point | null = null): void {
         this.markers.forEach(({ material, meshes }, index) => {
             const player = players[index]
             material.opacity = player?.visible ? 1 : MARKERS.lostOpacity
@@ -119,6 +139,18 @@ export class Renderer {
             this.ballCore.scale.setScalar(ball.radius)
         }
 
+        this.cpuHandGlow.visible = cpuHand !== null
+        this.cpuHandCore.visible = cpuHand !== null
+        if (cpuHand) {
+            const x = cpuHand.x
+            const y = this.size.height - cpuHand.y
+            const radius = this.size.height * MARKERS.wristRadius
+            this.cpuHandGlow.position.set(x, y, 1.2)
+            this.cpuHandGlow.scale.setScalar(radius * 3)
+            this.cpuHandCore.position.set(x, y, 1.3)
+            this.cpuHandCore.scale.setScalar(Math.max(radius, this.size.height * GAMEPLAY.ballRadius))
+        }
+
         this.renderer.render(this.scene, this.camera)
     }
 
@@ -128,6 +160,8 @@ export class Renderer {
         this.ballGeometry.dispose()
         this.ballGlowMaterial.dispose()
         this.ballCoreMaterial.dispose()
+        this.cpuHandGlowMaterial.dispose()
+        this.cpuHandCoreMaterial.dispose()
         this.markers.forEach(({ material }) => material.dispose())
         this.renderer.dispose()
     }

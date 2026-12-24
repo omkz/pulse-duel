@@ -1,6 +1,7 @@
 import { GAMEPLAY, MATCH } from '../config'
 import type { Size } from '../tracking/Camera'
 import type { Player } from '../tracking/PlayerTracker'
+import { CpuController } from './CpuController'
 import { Game } from './Game'
 
 export type MatchMode = 'Solo' | 'Local Versus'
@@ -14,12 +15,19 @@ export class Match {
     timeRemaining: number = MATCH.duration
     countdownRemaining: number = MATCH.countdown
     game: Game = new Game()
+    readonly cpu = new CpuController()
 
     private trackingLossTime = 0
     private hasPlayed = false
 
     get ball() {
         return this.game.ball
+    }
+
+    get cpuHand() {
+        return this.mode === 'Solo' && (this.state === 'Playing' || this.state === 'Paused')
+            ? this.cpu.hand
+            : null
     }
 
     get winner(): PlayerIndex | null {
@@ -45,6 +53,7 @@ export class Match {
         this.trackingLossTime = 0
         this.hasPlayed = false
         this.game = new Game()
+        this.cpu.reset()
     }
 
     update(deltaTime: number, players: (Player | null)[], viewport: Size): void {
@@ -97,14 +106,18 @@ export class Match {
             this.trackingLossTime = 0
         }
 
-        if (this.game.update(dt, this.playersForGame(players), viewport)) {
+        if (this.mode === 'Solo') this.cpu.update(dt, this.game.ball, this.game.receiver, viewport)
+        const missed = this.game.update(dt, this.playersForGame(players), viewport)
+        if (missed) {
             this.scores[1 - this.game.receiver]++
+            this.cpu.reset()
         }
         this.timeRemaining = Math.max(0, this.timeRemaining - dt)
         if (this.timeRemaining <= 1e-9) {
             this.timeRemaining = 0
             this.state = 'GameOver'
             this.game.resetRally()
+            this.cpu.reset()
         }
     }
 
@@ -117,7 +130,7 @@ export class Match {
         this.trackingLossTime = 0
         this.hasPlayed = false
         this.game = new Game()
-        this.game.autoReturn = mode === 'Solo' && GAMEPLAY.autoReturnMissingPlayer
+        this.cpu.reset()
     }
 
     private beginCountdown(): void {
@@ -125,6 +138,7 @@ export class Match {
         this.countdownRemaining = MATCH.countdown
         this.trackingLossTime = 0
         this.game.resetRally()
+        this.cpu.reset()
     }
 
     private hasRequiredPlayers(players: (Player | null)[]): boolean {
@@ -133,6 +147,8 @@ export class Match {
     }
 
     private playersForGame(players: (Player | null)[]): (Player | null)[] {
-        return this.mode === 'Solo' ? [players[0] ?? null, null] : [players[0] ?? null, players[1] ?? null]
+        return this.mode === 'Solo'
+            ? [players[0] ?? null, this.cpu.player]
+            : [players[0] ?? null, players[1] ?? null]
     }
 }

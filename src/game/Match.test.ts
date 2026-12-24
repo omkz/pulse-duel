@@ -34,7 +34,8 @@ describe('Match', () => {
 
         expect(match.state).toBe('Calibration')
         expect(match.mode).toBe('Solo')
-        expect(match.game.autoReturn).toBe(true)
+        expect(match.cpu.player.id).toBe(1)
+        expect(match.cpu.player.visible).toBe(true)
     })
 
     it('waits for the required players before starting a countdown', () => {
@@ -44,7 +45,7 @@ describe('Match', () => {
         expect(solo.state).toBe('Calibration')
         solo.update(0, [player(0)], viewport)
         expect(solo.state).toBe('Countdown')
-        expect(solo.game.autoReturn).toBe(true)
+        expect(solo.cpu.player.id).toBe(1)
 
         const versus = new Match()
         versus.start('Local Versus')
@@ -52,7 +53,7 @@ describe('Match', () => {
         expect(versus.state).toBe('Calibration')
         versus.update(0, [player(0), player(1)], viewport)
         expect(versus.state).toBe('Countdown')
-        expect(versus.game.autoReturn).toBe(false)
+        expect(versus.cpuHand).toBeNull()
     })
 
     it('enters play after the three-second countdown', () => {
@@ -65,6 +66,7 @@ describe('Match', () => {
 
         expect(match.countdownRemaining).toBe(0)
         expect(match.state).toBe('Playing')
+        expect(match.cpuHand).not.toBeNull()
     })
 
     it('awards the opponent once per miss', () => {

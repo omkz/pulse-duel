@@ -34,11 +34,17 @@ export const GAMEPLAY = {
         { minX: 0.05, maxX: 0.45 },
         { minX: 0.55, maxX: 0.95 },
     ],
-    autoReturnMissingPlayer: true,
 } as const
 
 export const MATCH = {
     duration: 60,
     countdown: 3,
     trackingLossTimeout: 0.5,
+} as const
+
+export const CPU = {
+    reactionDelay: 0.2,
+    maxSpeed: 1.6,
+    aimError: 0.06,
+    home: { x: 0.75, y: 0.5 },
 } as const

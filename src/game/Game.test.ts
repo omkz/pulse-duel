@@ -105,16 +105,16 @@ describe('Game', () => {
         expect(game.hits).toBe(0)
     })
 
-    it('automatically returns the ball from the absent opponent in single-player mode', () => {
+    it('misses naturally when the receiver has no wrist', () => {
         const game = new Game(() => 0.5)
         game.update(0, [player(0, center)], viewport)
         game.update(0.01, [player(0, center)], viewport)
         expect(game.receiver).toBe(1)
 
-        ticks(game, 14, [player(0, center)])
+        for (let frame = 0; game.ball && frame < 60; frame++) game.update(0.1, [player(0, center), null], viewport)
 
-        expect(game.receiver).toBe(0)
-        expect(game.hits).toBe(2)
+        expect(game.ball).toBeNull()
+        expect(game.hits).toBe(0)
     })
 
     it('moves consistently across equivalent frame-time steps', () => {

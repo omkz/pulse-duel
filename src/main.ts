@@ -57,7 +57,7 @@ function render(now: number) {
     const deltaTime = previousFrameTime === null ? 0 : (now - previousFrameTime) / 1000
     previousFrameTime = now
     match.update(deltaTime, players, renderer.size)
-    renderer.render(players, match.ball)
+    renderer.render(players, match.ball, match.cpuHand)
     hud.render(match)
     debug.recordFrame(now, players)
     animationFrame = requestAnimationFrame(render)

@@ -25,7 +25,6 @@ export class Game {
     ball: BallState | null = null
     receiver: PlayerId = 0
     hits = 0
-    autoReturn: boolean = GAMEPLAY.autoReturnMissingPlayer
 
     private readonly random: () => number
     private previousWrists = new Map<string, Point>()
@@ -77,21 +76,7 @@ export class Game {
             this.deflect(viewport)
             this.advance(remaining * (1 - hit), viewport)
         } else {
-            const autoReturnTime = this.autoReturnTime(players, remaining)
-            if (autoReturnTime !== null) {
-                ball.position = {
-                    x: ball.position.x + ball.velocity.x * autoReturnTime,
-                    y: ball.position.y + ball.velocity.y * autoReturnTime,
-                }
-                if (this.outsideViewport(ball.position, viewport, ball.radius)) {
-                    this.miss()
-                } else {
-                    this.deflect(viewport)
-                    this.advance(remaining - autoReturnTime, viewport)
-                }
-            } else {
-                this.advance(remaining, viewport)
-            }
+            this.advance(remaining, viewport)
         }
 
         this.previousWrists = this.wristMap(wrists)
@@ -144,14 +129,6 @@ export class Game {
         return earliest
     }
 
-    private autoReturnTime(players: (Player | null)[], dt: number): number | null {
-        if (!this.autoReturn || this.ball === null || players[this.receiver]) return null
-        const opponent = players[1 - this.receiver]
-        if (!opponent?.visible) return null
-
-        const time = this.ball.travelTime - this.ball.elapsed
-        return time >= 0 && time <= dt ? time : null
-    }
 
     private serve(viewport: Size): void {
         this.receiver = this.nextServeReceiver

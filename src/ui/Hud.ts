@@ -37,7 +37,7 @@ export class Hud {
     render(match: Match): void {
         const seconds = Math.ceil(match.timeRemaining)
         this.playerOneScore.textContent = `P1  ${match.scores[0]}`
-        this.playerTwoScore.textContent = `P2  ${match.scores[1]}`
+        this.playerTwoScore.textContent = `${match.mode === 'Solo' ? 'CPU' : 'P2'}  ${match.scores[1]}`
         this.time.textContent = `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`
 
         this.element.hidden = match.state === 'Menu' || match.state === 'Calibration'
@@ -69,7 +69,9 @@ export class Hud {
             case 'GameOver':
                 this.title.textContent = match.winner === null
                     ? 'Draw'
-                    : `Player ${match.winner + 1} Wins!`
+                    : match.mode === 'Solo' && match.winner === 1
+                        ? 'CPU Wins!'
+                        : `Player ${match.winner + 1} Wins!`
                 this.message.textContent = `Final score: ${match.scores[0]} – ${match.scores[1]}`
                 break
         }
