@@ -21,3 +21,18 @@ export const MARKERS = {
     shoulderRadius: 0.015,
     lostOpacity: 0.35,
 } as const
+
+export const GAMEPLAY = {
+    initialTravelTime: 1.5,
+    minimumTravelTime: 0.6,
+    speedIncreasePerDeflection: 0.08,
+    ballRadius: 0.03,
+    handCollisionRadius: 0.07,
+    rallyDelay: 1,
+    maxFrameTime: 0.1,
+    playerAreas: [
+        { minX: 0.05, maxX: 0.45 },
+        { minX: 0.55, maxX: 0.95 },
+    ],
+    autoReturnMissingPlayer: true,
+} as const
