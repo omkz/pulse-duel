@@ -8,6 +8,27 @@ const ERROR_MESSAGES: Record<string, string> = {
     OverconstrainedError: 'The camera does not support the required settings.',
 }
 
+export interface Point {
+    x: number
+    y: number
+}
+
+export interface Size {
+    width: number
+    height: number
+}
+
+/** Maps normalized video coordinates to viewport pixels for a mirrored `object-fit: cover` video. */
+export function videoToViewport(point: Point, video: Size, viewport: Size): Point {
+    const scale = Math.max(viewport.width / video.width, viewport.height / video.height)
+    const offsetX = (viewport.width - video.width * scale) / 2
+    const offsetY = (viewport.height - video.height * scale) / 2
+    return {
+        x: viewport.width - (offsetX + point.x * video.width * scale),
+        y: offsetY + point.y * video.height * scale,
+    }
+}
+
 export function describeCameraError(error: unknown): string {
     if (error instanceof DOMException && error.name in ERROR_MESSAGES) {
         return ERROR_MESSAGES[error.name]
