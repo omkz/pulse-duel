@@ -36,3 +36,9 @@ export const GAMEPLAY = {
     ],
     autoReturnMissingPlayer: true,
 } as const
+
+export const MATCH = {
+    duration: 60,
+    countdown: 3,
+    trackingLossTimeout: 0.5,
+} as const

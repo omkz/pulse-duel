@@ -25,19 +25,22 @@ export class Game {
     ball: BallState | null = null
     receiver: PlayerId = 0
     hits = 0
+    autoReturn: boolean = GAMEPLAY.autoReturnMissingPlayer
 
     private readonly random: () => number
     private previousWrists = new Map<string, Point>()
     private baseSpeed = 0
     private delayRemaining: number | null = null
     private nextServeReceiver: PlayerId = 0
+    private missedThisUpdate = false
 
     constructor(random: () => number = Math.random) {
         this.random = random
     }
 
-    update(deltaTime: number, players: (Player | null)[], viewport: Size): void {
-        if (!(viewport.width > 0 && viewport.height > 0)) return
+    update(deltaTime: number, players: (Player | null)[], viewport: Size): boolean {
+        this.missedThisUpdate = false
+        if (!(viewport.width > 0 && viewport.height > 0)) return false
 
         const dt = Number.isFinite(deltaTime)
             ? Math.max(0, Math.min(deltaTime, GAMEPLAY.maxFrameTime))
@@ -52,7 +55,7 @@ export class Game {
                 remaining -= waited
                 if (this.delayRemaining > 1e-9) {
                     this.previousWrists = this.wristMap(wrists)
-                    return
+                    return false
                 }
                 this.delayRemaining = null
                 if (remaining < 1e-9) remaining = 0
@@ -61,7 +64,7 @@ export class Game {
         }
 
         const ball = this.ball
-        if (!ball) return
+        if (!ball) return false
         ball.radius = viewport.height * GAMEPLAY.ballRadius
 
         const displacement = { x: ball.velocity.x * remaining, y: ball.velocity.y * remaining }
@@ -92,6 +95,16 @@ export class Game {
         }
 
         this.previousWrists = this.wristMap(wrists)
+        return this.missedThisUpdate
+    }
+
+    resetRally(): void {
+        this.ball = null
+        this.hits = 0
+        this.baseSpeed = 0
+        this.delayRemaining = null
+        this.previousWrists.clear()
+        this.missedThisUpdate = false
     }
 
     private currentWrists(players: (Player | null)[]): WristPosition[] {
@@ -132,7 +145,7 @@ export class Game {
     }
 
     private autoReturnTime(players: (Player | null)[], dt: number): number | null {
-        if (!GAMEPLAY.autoReturnMissingPlayer || this.ball === null || players[this.receiver]) return null
+        if (!this.autoReturn || this.ball === null || players[this.receiver]) return null
         const opponent = players[1 - this.receiver]
         if (!opponent?.visible) return null
 
@@ -231,5 +244,6 @@ export class Game {
         this.hits = 0
         this.baseSpeed = 0
         this.delayRemaining = GAMEPLAY.rallyDelay
+        this.missedThisUpdate = true
     }
 }

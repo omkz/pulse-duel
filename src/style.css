@@ -13,6 +13,10 @@ body {
   height: 100dvh;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 #camera {
   object-fit: cover;
   transform: scaleX(-1);
@@ -28,6 +32,77 @@ body {
   font: 0.8rem/1.4 ui-monospace, monospace;
   white-space: pre;
   pointer-events: none;
+  z-index: 3;
+}
+
+#hud {
+  position: fixed;
+  z-index: 2;
+  top: 1rem;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: clamp(1.5rem, 8vw, 6rem);
+  transform: translateX(-50%);
+  padding: 0.65rem 1rem;
+  color: #fff;
+  background: rgb(0 0 0 / 55%);
+  border-radius: 0.5rem;
+  font: 600 1.1rem/1.2 system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+#screen {
+  position: fixed;
+  z-index: 4;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  color: #fff;
+  background: rgb(4 8 16 / 55%);
+  font-family: system-ui, sans-serif;
+  text-align: center;
+}
+
+#screen-card {
+  width: min(100%, 28rem);
+  padding: 2rem;
+  background: rgb(9 13 22 / 92%);
+  border: 1px solid rgb(0 229 255 / 35%);
+  border-radius: 0.75rem;
+}
+
+#screen-card h1 {
+  margin: 0 0 0.75rem;
+}
+
+#screen-message {
+  min-height: 1.5em;
+  margin: 0 0 1.5rem;
+  color: #d7e5ef;
+}
+
+#mode-actions,
+#gameover-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+#screen button {
+  padding: 0.7rem 1.1rem;
+  color: #091018;
+  background: #00e5ff;
+  border: 0;
+  border-radius: 0.4rem;
+  font: 600 1rem/1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+#screen button:hover {
+  background: #8af7ff;
 }
 
 #status {
@@ -39,6 +114,7 @@ body {
   color: #fff;
   font: 1.25rem/1.5 system-ui, sans-serif;
   text-align: center;
+  z-index: 5;
 }
 
 #status[hidden] {

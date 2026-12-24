@@ -1,0 +1,138 @@
+import { GAMEPLAY, MATCH } from '../config'
+import type { Size } from '../tracking/Camera'
+import type { Player } from '../tracking/PlayerTracker'
+import { Game } from './Game'
+
+export type MatchMode = 'Solo' | 'Local Versus'
+export type MatchState = 'Menu' | 'Calibration' | 'Countdown' | 'Playing' | 'Paused' | 'GameOver'
+export type PlayerIndex = 0 | 1
+
+export class Match {
+    state: MatchState = 'Menu'
+    mode: MatchMode | null = null
+    scores: [number, number] = [0, 0]
+    timeRemaining: number = MATCH.duration
+    countdownRemaining: number = MATCH.countdown
+    game: Game = new Game()
+
+    private trackingLossTime = 0
+    private hasPlayed = false
+
+    get ball() {
+        return this.game.ball
+    }
+
+    get winner(): PlayerIndex | null {
+        if (this.state !== 'GameOver' || this.scores[0] === this.scores[1]) return null
+        return this.scores[0] > this.scores[1] ? 0 : 1
+    }
+
+    start(mode: MatchMode): void {
+        if (this.state !== 'Menu') return
+        this.resetMatch(mode)
+    }
+
+    rematch(): void {
+        if (this.mode) this.resetMatch(this.mode)
+    }
+
+    mainMenu(): void {
+        this.mode = null
+        this.state = 'Menu'
+        this.scores = [0, 0]
+        this.timeRemaining = MATCH.duration
+        this.countdownRemaining = MATCH.countdown
+        this.trackingLossTime = 0
+        this.hasPlayed = false
+        this.game = new Game()
+    }
+
+    update(deltaTime: number, players: (Player | null)[], viewport: Size): void {
+        const dt = Number.isFinite(deltaTime)
+            ? Math.max(0, Math.min(deltaTime, GAMEPLAY.maxFrameTime))
+            : 0
+
+        if (this.state === 'Menu' || this.state === 'GameOver') return
+
+        const detected = this.hasRequiredPlayers(players)
+        if (this.state === 'Calibration') {
+            if (detected) this.beginCountdown()
+            return
+        }
+
+        if (this.state === 'Paused') {
+            if (detected) this.beginCountdown()
+            return
+        }
+
+        if (this.state === 'Countdown') {
+            if (!detected) {
+                this.trackingLossTime += dt
+                if (this.trackingLossTime > MATCH.trackingLossTimeout) {
+                    this.state = this.hasPlayed ? 'Paused' : 'Calibration'
+                    this.countdownRemaining = MATCH.countdown
+                    this.trackingLossTime = 0
+                    this.game.resetRally()
+                }
+                return
+            }
+            this.trackingLossTime = 0
+            this.countdownRemaining = Math.max(0, this.countdownRemaining - dt)
+            if (this.countdownRemaining <= 1e-9) {
+                this.countdownRemaining = 0
+                this.state = 'Playing'
+                this.hasPlayed = true
+            }
+            return
+        }
+
+        if (!detected) {
+            this.trackingLossTime += dt
+            if (this.trackingLossTime > MATCH.trackingLossTimeout) {
+                this.state = 'Paused'
+                this.trackingLossTime = 0
+                return
+            }
+        } else {
+            this.trackingLossTime = 0
+        }
+
+        if (this.game.update(dt, this.playersForGame(players), viewport)) {
+            this.scores[1 - this.game.receiver]++
+        }
+        this.timeRemaining = Math.max(0, this.timeRemaining - dt)
+        if (this.timeRemaining <= 1e-9) {
+            this.timeRemaining = 0
+            this.state = 'GameOver'
+            this.game.resetRally()
+        }
+    }
+
+    private resetMatch(mode: MatchMode): void {
+        this.mode = mode
+        this.state = 'Calibration'
+        this.scores = [0, 0]
+        this.timeRemaining = MATCH.duration
+        this.countdownRemaining = MATCH.countdown
+        this.trackingLossTime = 0
+        this.hasPlayed = false
+        this.game = new Game()
+        this.game.autoReturn = mode === 'Solo' && GAMEPLAY.autoReturnMissingPlayer
+    }
+
+    private beginCountdown(): void {
+        this.state = 'Countdown'
+        this.countdownRemaining = MATCH.countdown
+        this.trackingLossTime = 0
+        this.game.resetRally()
+    }
+
+    private hasRequiredPlayers(players: (Player | null)[]): boolean {
+        if (!players[0]?.visible) return false
+        return this.mode === 'Solo' || (this.mode === 'Local Versus' && Boolean(players[1]?.visible))
+    }
+
+    private playersForGame(players: (Player | null)[]): (Player | null)[] {
+        return this.mode === 'Solo' ? [players[0] ?? null, null] : [players[0] ?? null, players[1] ?? null]
+    }
+}

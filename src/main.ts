@@ -1,10 +1,11 @@
 import './style.css'
-import { Game } from './game/Game'
+import { Match } from './game/Match'
 import { Renderer } from './rendering/Renderer'
 import { Camera, describeCameraError, videoToViewport, type Point } from './tracking/Camera'
 import { PlayerTracker, extractKeypoints } from './tracking/PlayerTracker'
 import { PoseTracker, type PoseFrame } from './tracking/PoseTracker'
 import { DebugOverlay } from './ui/DebugOverlay'
+import { Hud } from './ui/Hud'
 
 const video = document.querySelector<HTMLVideoElement>('#camera')!
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!
@@ -12,9 +13,18 @@ const status = document.querySelector<HTMLElement>('#status')!
 
 const camera = new Camera(video)
 const renderer = new Renderer(canvas)
-const game = new Game()
+const match = new Match()
 const playerTracker = new PlayerTracker()
 const debug = new DebugOverlay(document.querySelector<HTMLElement>('#debug')!)
+const hud = new Hud(
+    document.querySelector<HTMLElement>('#hud')!,
+    document.querySelector<HTMLElement>('#screen')!,
+    {
+        start: (mode) => match.start(mode),
+        rematch: () => match.rematch(),
+        mainMenu: () => match.mainMenu(),
+    },
+)
 let poseTracker: PoseTracker | null = null
 let animationFrame = 0
 let disposed = false
@@ -46,8 +56,9 @@ function render(now: number) {
     const players = playerTracker.players(now)
     const deltaTime = previousFrameTime === null ? 0 : (now - previousFrameTime) / 1000
     previousFrameTime = now
-    game.update(deltaTime, players, renderer.size)
-    renderer.render(players, game.ball)
+    match.update(deltaTime, players, renderer.size)
+    renderer.render(players, match.ball)
+    hud.render(match)
     debug.recordFrame(now, players)
     animationFrame = requestAnimationFrame(render)
 }
@@ -85,6 +96,13 @@ function dispose() {
 
 animationFrame = requestAnimationFrame(render)
 void start()
+
+window.addEventListener('keydown', (event) => {
+    if (event.key.toLowerCase() === 'd' && !event.repeat) {
+        const element = document.querySelector<HTMLElement>('#debug')!
+        element.hidden = !element.hidden
+    }
+})
 
 window.addEventListener('pagehide', dispose)
 window.addEventListener('pageshow', (event) => {

@@ -9,6 +9,25 @@
 <video id="camera" autoplay muted playsinline></video>
 <canvas id="game"></canvas>
 <div id="debug"></div>
+<header id="hud" hidden>
+  <span id="score-p1">P1  0</span>
+  <span id="match-time">01:00</span>
+  <span id="score-p2">P2  0</span>
+</header>
+<main id="screen" role="dialog" aria-live="polite">
+  <section id="screen-card">
+    <h1 id="screen-title">Pulse Duel</h1>
+    <p id="screen-message"></p>
+    <div id="mode-actions">
+      <button id="solo" type="button">Solo</button>
+      <button id="versus" type="button">Local Versus</button>
+    </div>
+    <div id="gameover-actions" hidden>
+      <button id="rematch" type="button">Rematch</button>
+      <button id="main-menu" type="button">Main Menu</button>
+    </div>
+  </section>
+</main>
 <div id="status" role="alert" hidden></div>
 <script type="module" src="/src/main.ts"></script>
 </body>
