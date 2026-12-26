@@ -606,3 +606,130 @@ body::before {
     transition-duration: 0.01ms !important;
   }
 }
+
+body {
+  background: #080b12;
+}
+
+#camera {
+  opacity: 0;
+  filter: none;
+}
+
+body::before {
+  display: none;
+}
+
+#paddle-menu {
+  position: fixed;
+  z-index: 4;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #f3fbff;
+  background: rgb(8 11 18 / 88%);
+  font-family: system-ui, sans-serif;
+  text-align: center;
+}
+
+#paddle-menu-card {
+  width: min(28rem, calc(100vw - 3rem));
+  padding: 2rem;
+  border: 1px solid rgb(0 229 255 / 28%);
+  background: #0c111b;
+}
+
+#paddle-menu-card h1 {
+  margin: 0;
+  font-size: clamp(2rem, 8vw, 3.5rem);
+  letter-spacing: 0.06em;
+}
+
+#paddle-menu-card p {
+  margin: 0.5rem 0 1.75rem;
+  color: #a7b3c2;
+}
+
+.paddle-mode-actions {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.paddle-mode-actions button,
+#paddle-score button {
+  padding: 0.85rem 1rem;
+  color: #081018;
+  background: #00e5ff;
+  border: 0;
+  font: 700 0.9rem/1.2 system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.paddle-mode-actions button:nth-child(2) {
+  color: #fff;
+  background: #ff2d55;
+}
+
+.paddle-mode-actions button span {
+  margin-left: 0.5rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+#paddle-score {
+  position: fixed;
+  z-index: 2;
+  top: 1rem;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0.65rem 0.8rem;
+  color: #fff;
+  background: rgb(8 11 18 / 88%);
+  border: 1px solid rgb(255 255 255 / 12%);
+  transform: translateX(-50%);
+  font: 600 1rem/1.2 system-ui, sans-serif;
+}
+
+.paddle-score-player {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.paddle-score-player strong {
+  min-width: 1ch;
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.paddle-score-cyan span {
+  color: #00e5ff;
+}
+
+.paddle-score-red span {
+  color: #ff2d55;
+}
+
+.paddle-score-divider {
+  color: #748092;
+}
+
+#paddle-score button {
+  padding: 0.55rem 0.7rem;
+  font-size: 0.7rem;
+}
+
+@media (max-width: 480px) {
+  #paddle-score {
+    gap: 0.65rem;
+    padding: 0.5rem;
+    font-size: 0.8rem;
+  }
+
+  .paddle-score-player {
+    gap: 0.4rem;
+  }
+}

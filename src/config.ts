@@ -64,3 +64,20 @@ export const AUDIO = {
     masterVolume: 0.32,
     mutedStorageKey: 'pulse-duel-muted',
 } as const
+
+export const PADDLE = {
+    playerColors: [0x00e5ff, 0xff2d55],
+    width: 0.02,
+    height: 0.18,
+    edgeInset: 0.055,
+    arenaMargin: 0.04,
+    reachAbove: 1.15,
+    reachBelow: 1.15,
+    minBodyScale: 0.1,
+    ballRadius: 0.012,
+    ballSpeed: 0.65,
+    maxServeAngle: Math.PI / 6,
+    resetDelay: 1,
+    maxFrameTime: 0.1,
+    cpuMaxSpeed: 0.42,
+} as const

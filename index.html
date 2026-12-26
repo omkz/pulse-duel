@@ -9,6 +9,22 @@
 <video id="camera" autoplay muted playsinline></video>
 <canvas id="game"></canvas>
 <div id="debug"></div>
+<main id="paddle-menu">
+  <section id="paddle-menu-card">
+    <h1>Pulse Duel</h1>
+    <p>Choose your match</p>
+    <div class="paddle-mode-actions">
+      <button id="start-solo" type="button">SOLO <span>vs CPU</span></button>
+      <button id="start-versus" type="button">LOCAL VERSUS <span>2 players</span></button>
+    </div>
+  </section>
+</main>
+<header id="paddle-score" hidden aria-live="polite">
+  <div class="paddle-score-player paddle-score-cyan"><span>P1</span><strong id="paddle-score-p1">0</strong></div>
+  <span class="paddle-score-divider">—</span>
+  <div class="paddle-score-player paddle-score-red"><strong id="paddle-score-p2">0</strong><span id="paddle-score-p2-label">P2</span></div>
+  <button id="return-menu" type="button" aria-label="Return to main menu">MENU</button>
+</header>
 <header id="hud" hidden aria-live="polite">
   <div class="score-block score-p1">
     <span id="label-p1" class="score-label">PLAYER 01</span>
@@ -27,8 +43,8 @@
     <strong id="rally-count">00</strong>
   </div>
 </header>
-<button id="mute-toggle" class="mute-toggle" type="button" aria-pressed="false" aria-label="Mute audio">AUDIO ON</button>
-<main id="screen" role="dialog" aria-live="polite">
+<button id="mute-toggle" class="mute-toggle" type="button" aria-pressed="false" aria-label="Mute audio" hidden>AUDIO ON</button>
+<main id="screen" role="dialog" aria-live="polite" hidden>
   <section id="screen-card">
     <div class="brand-lockup" aria-hidden="true"><span class="brand-sigil">P</span><span>PULSE <b>DUEL</b></span></div>
     <p class="eyebrow">MOTION-TRACKED ARENA</p>
@@ -53,7 +69,7 @@
     <p class="screen-footnote">KEEP YOUR HANDS IN FRAME <span>•</span> RETURN THE PULSE</p>
   </section>
 </main>
-<div id="impact-feedback" aria-hidden="true"></div>
+<div id="impact-feedback" aria-hidden="true" hidden></div>
 <div id="status" role="alert" hidden></div>
 <script type="module" src="/src/main.ts"></script>
 </body>
